@@ -7,6 +7,7 @@ import ieeelogo from '@/app/assets/ieee.png'
 import image from "@/app/assets/aast.webp"
 import Image from 'next/image'
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 
 export default function Signup() {
   const [form, setForm] = useState({
@@ -14,8 +15,6 @@ export default function Signup() {
     email: '',
     password: '',
     confirmPassword: '',
-    institution: '',
-    role: '',
     acceptTerms: false,
   })
   const [error, setError] = useState('')
@@ -46,8 +45,26 @@ export default function Signup() {
       return
     }
 
-    // TODO: Replace with real signup API call
-    setSuccess('Account created (demo). You can now log in.')
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
+
+    const payload = {
+      name: form.fullName,
+      email: form.email,
+      password: form.password,
+    }
+
+    fetch(`${apiBase}/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then(async (res) => {
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || data.message || 'Signup failed')
+        setSuccess(data.message || 'Verification code sent to your email')
+        router.push('/register/signup/verify')
+      })
+      .catch((err) => setError(err.message))
   }
 
   return (
@@ -77,15 +94,6 @@ export default function Signup() {
               <input id="email" name="email" type="email" value={form.email} onChange={handleChange} required />
             </div>
 
-            <div className="form-group">
-              <label htmlFor="institution">Institution</label>
-              <input id="institution" name="institution" value={form.institution} onChange={handleChange} />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="role">Role (Student, Researcher, etc.)</label>
-              <input id="role" name="role" value={form.role} onChange={handleChange} />
-            </div>
 
             <div className="form-group">
               <label htmlFor="password">Password</label>

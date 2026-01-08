@@ -7,11 +7,14 @@ import ieeelogo from '@/app/assets/ieee.png'
 import image from "@/app/assets/aast.webp"
 import Image from 'next/image'
 import { useState } from 'react'
+import { redirect } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 
 export default function Login() {
   const [form, setForm] = useState({ email: '', password: '', remember: false })
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const router = useRouter()
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target
@@ -28,8 +31,23 @@ export default function Login() {
       return
     }
 
-    // TODO: Replace with real login/API call
-    setSuccess('Logged in (demo).')
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
+
+    fetch(`${apiBase}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: form.email, password: form.password }),
+    })
+      .then(async (res) => {
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || data.message || 'Login failed')
+        if (data.token) {
+          try { localStorage.setItem('token', data.token) } catch (e) {}
+        }
+        setSuccess('Logged in successfully')
+        router.push('/chatting')
+      })
+      .catch((err) => setError(err.message))
   }
 
   return (
